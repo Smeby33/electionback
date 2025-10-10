@@ -87,10 +87,10 @@ router.post('/creer', async (req, res) => {
         });
         
         // Validation des champs obligatoires
-        if (!bureau_vote_id || total_votants === undefined || !saisi_par) {
+        if (!bureau_vote_id || !election_id || total_votants === undefined || !saisi_par) {
             await connection.rollback();
             return res.status(400).json({ 
-                error: 'Les champs bureau_vote_id, total_votants et saisi_par sont requis',
+                error: 'Les champs bureau_vote_id, election_id, total_votants et saisi_par sont requis',
                 requestId: req.requestId
             });
         }
@@ -124,25 +124,26 @@ router.post('/creer', async (req, res) => {
             });
         }
 
-        // Vérifier que l'élection existe si fournie
-        if (election_id) {
-            const [electionExists] = await connection.query('SELECT id, designation FROM elections WHERE id = ?', [election_id]);
-            if (electionExists.length === 0) {
-                await connection.rollback();
-                return res.status(404).json({ 
-                    error: 'Élection non trouvée',
-                    requestId: req.requestId
-                });
-            }
-            console.log(`✅ [${req.requestId}] Élection trouvée: ${electionExists[0].designation}`);
+        // Vérifier que l'élection existe (maintenant obligatoire)
+        const [electionExists] = await connection.query('SELECT id, designation FROM elections WHERE id = ?', [election_id]);
+        if (electionExists.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({ 
+                error: 'Élection non trouvée',
+                requestId: req.requestId
+            });
         }
+        console.log(`✅ [${req.requestId}] Élection trouvée: ${electionExists[0].designation}`);
 
-        // Vérifier qu'aucun résultat n'existe déjà pour ce bureau
-        const [existingResult] = await connection.query('SELECT id FROM resultats_vote WHERE bureau_vote_id = ?', [bureau_vote_id]);
+        // Vérifier qu'aucun résultat n'existe déjà pour ce bureau + cette élection
+        const [existingResult] = await connection.query(
+            'SELECT id FROM resultats_vote WHERE bureau_vote_id = ? AND election_id = ?', 
+            [bureau_vote_id, election_id]
+        );
         if (existingResult.length > 0) {
             await connection.rollback();
             return res.status(409).json({ 
-                error: 'Un résultat existe déjà pour ce bureau de vote',
+                error: 'Un résultat existe déjà pour ce bureau dans cette élection',
                 requestId: req.requestId
             });
         }

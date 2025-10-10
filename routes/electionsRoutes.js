@@ -103,65 +103,65 @@ router.get('/recupererTout', async (req, res) => {
     }
 });
 
-// 📌 Récupérer une élection par son ID
-router.get('/recuperer/:id', async (req, res) => {
-    const electionId = req.params.id;
-    console.log(`🔍 [${req.requestId}] DÉBUT - Recherche élection par ID: "${electionId}"`);
-    
-    try {
-        const startTime = Date.now();
-        const query = `
-            SELECT 
-                e.id, e.designation, e.date, e.country, e.status, e.description,
-                e.created_at, e.updated_at,
-                creator.name as created_by_name, creator.email as created_by_email
-            FROM elections e
-            LEFT JOIN users creator ON e.created_by = creator.id
-            WHERE e.id = ?
-            LIMIT 1
-        `;
-        
-        console.log(`📊 [${req.requestId}] Exécution requête SQL - getElection par ID`);
-        const [results] = await db.query(query, [electionId]);
-        const queryTime = Date.now() - startTime;
-        
-        console.log(`📊 [${req.requestId}] Résultat SQL en ${queryTime}ms:`, {
-            found: results.length > 0,
-            election_preview: results.length > 0 ? {
-                id: results[0].id,
-                designation: results[0].designation,
-                date: results[0].date,
-                status: results[0].status
-            } : null
+        // 📌 Récupérer une élection par son ID
+        router.get('/recuperer/:id', async (req, res) => {
+            const electionId = req.params.id;
+            console.log(`🔍 [${req.requestId}] DÉBUT - Recherche élection par ID: "${electionId}"`);
+            
+            try {
+                const startTime = Date.now();
+                const query = `
+                    SELECT 
+                        e.id, e.designation, e.date, e.country, e.status, e.description,
+                        e.created_at, e.updated_at,
+                        creator.name as created_by_name, creator.email as created_by_email
+                    FROM elections e
+                    LEFT JOIN users creator ON e.created_by = creator.id
+                    WHERE e.id = ?
+                    LIMIT 1
+                `;
+                
+                console.log(`📊 [${req.requestId}] Exécution requête SQL - getElection par ID`);
+                const [results] = await db.query(query, [electionId]);
+                const queryTime = Date.now() - startTime;
+                
+                console.log(`📊 [${req.requestId}] Résultat SQL en ${queryTime}ms:`, {
+                    found: results.length > 0,
+                    election_preview: results.length > 0 ? {
+                        id: results[0].id,
+                        designation: results[0].designation,
+                        date: results[0].date,
+                        status: results[0].status
+                    } : null
+                });
+                
+                if (results.length === 0) {
+                    console.log(`⚠️ [${req.requestId}] Élection non trouvée pour ID: "${electionId}"`);
+                    return res.status(404).json({ 
+                        error: "Élection non trouvée",
+                        requestId: req.requestId,
+                        searchedId: electionId
+                    });
+                }
+                
+                const election = results[0];
+                console.log(`✅ [${req.requestId}] Élection trouvée: ${election.designation} (${election.date})`);
+                res.json(election);
+            } catch (err) {
+                console.error(`❌ [${req.requestId}] ERREUR getElection:`, {
+                    searchedId: electionId,
+                    message: err.message,
+                    code: err.code,
+                    sqlState: err.sqlState,
+                    stack: err.stack.split('\n').slice(0, 3)
+                });
+                res.status(500).json({ 
+                    error: "Une erreur interne est survenue.",
+                    requestId: req.requestId,
+                    searchedId: electionId
+                });
+            }
         });
-        
-        if (results.length === 0) {
-            console.log(`⚠️ [${req.requestId}] Élection non trouvée pour ID: "${electionId}"`);
-            return res.status(404).json({ 
-                error: "Élection non trouvée",
-                requestId: req.requestId,
-                searchedId: electionId
-            });
-        }
-        
-        const election = results[0];
-        console.log(`✅ [${req.requestId}] Élection trouvée: ${election.designation} (${election.date})`);
-        res.json(election);
-    } catch (err) {
-        console.error(`❌ [${req.requestId}] ERREUR getElection:`, {
-            searchedId: electionId,
-            message: err.message,
-            code: err.code,
-            sqlState: err.sqlState,
-            stack: err.stack.split('\n').slice(0, 3)
-        });
-        res.status(500).json({ 
-            error: "Une erreur interne est survenue.",
-            requestId: req.requestId,
-            searchedId: electionId
-        });
-    }
-});
 
 // 📌 Créer une nouvelle élection
 router.post('/creer', async (req, res) => {
